@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Demand Forecasting · Lionael Surya</title>
+<meta name="description" content="A like-for-like walk-forward test of four demand forecasters on UCI Online Retail II: accuracy and bias side by side.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Cpath d='M7 22h4V14H7zm7 0h4V9h-4zm7 0h4v-5h-4z' fill='%234fc3a1'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="panel.css">
+<style>:root { --accent: #4fc3a1; }</style>
+</head>
+<body>
+<!--
+THESIS: The finding owns an instrument panel. Refuses the KPI-card wall where every number shouts equally and charts are decoration.
+OWN-WORLD: Near-black ink, hairline-joined panels (no cards, no shadows), Geist for words, Geist Mono tabular figures, every data mark grey except the project accent, which marks only what the headline sentence names.
+STORY: A recruiter reads the honest error cut, sees the bias chart show what the error number hides, picks a SKU and watches four models chase it, and leaves trusting someone who re-ran their own claim.
+FIRST VIEWPORT: Crumb bar; h1 and finding with accented figures; four-figure ledger led by the error cut; sticky SKU selector; forecast-vs-actual chart (8 cols) beside the scoreboard (4 cols).
+FORM: Instrument panel, position 6 of 7 on the ordered list, seed 151791cc. Signature interaction: linked cross-filtering; motion is 150-220ms state change only.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+-->
+<header class="bar">
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="https://suryalionael.com">lionael.surya</a><span>/</span><span class="proj">Retail Demand Forecasting</span>
+  </nav>
+  <nav class="tabs" aria-label="Views">
+    <a href="#dashboard" data-view="dashboard">Dashboard</a>
+    <a href="#methods" data-view="methods">Methods</a>
+  </nav>
+  <a class="ext" href="https://github.com/suryalionael/Retail-Demand-Forecasting"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>Source</span></a>
+</header>
+
+<div id="view-dashboard">
+  <section class="head">
+    <h1>Retail Demand Forecasting</h1>
+    <p class="finding" id="finding"></p>
+    <p class="meta-line" id="meta"></p>
+    <dl class="ledger" id="ledger"></dl>
+  </section>
+
+  <div class="filters"><div class="filters-inner" id="filters"></div></div>
+
+  <main>
+    <div class="grid">
+      <section class="panel s8" aria-labelledby="h-fc">
+        <div class="phead"><div><h2 id="h-fc">Forecasts against what sold</h2><p class="q" id="fc-q"></p></div>
+          <div id="f-model"></div></div>
+        <div class="legend" id="lg-fc"></div>
+        <div class="viz" id="v-fc"></div>
+        <p class="read" id="r-fc"></p>
+      </section>
+      <section class="panel s4" aria-labelledby="h-score">
+        <div class="phead"><div><h2 id="h-score">Scoreboard</h2><p class="q" id="score-q"></p></div></div>
+        <div class="viz" id="v-score"></div>
+        <p class="read" id="r-score"></p>
+        <dl class="kv" id="score-kv" style="margin-top:18px"></dl>
+      </section>
+
+      <section class="panel s6" aria-labelledby="h-bias">
+        <div class="phead"><div><h2 id="h-bias">What the error number hides</h2><p class="q">Total units each model forecast for the 20 SKUs, as a share of what actually sold, at each of the 12 forecast dates. 100% is a perfect total.</p></div></div>
+        <div class="legend" id="lg-bias"></div>
+        <div class="viz" id="v-bias"></div>
+        <p class="read" id="r-bias"></p>
+      </section>
+      <section class="panel s6" aria-labelledby="h-h">
+        <div class="phead"><div><h2 id="h-h">Error by days ahead</h2><p class="q">WAPE across all SKUs and forecast dates, by how many trading days ahead the forecast reaches.</p></div></div>
+        <div class="legend" id="lg-h"></div>
+        <div class="viz" id="v-h"></div>
+        <p class="read" id="r-h"></p>
+      </section>
+
+      <section class="panel s12" aria-labelledby="h-skus">
+        <div class="phead"><div><h2 id="h-skus">Every SKU, every model</h2><p class="q">WAPE per SKU over all 12 forecast dates; lower is better. Days with no sale are counted as zero. Click a row to plot that SKU.</p></div></div>
+        <div class="viz" id="v-skus"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="view-methods" hidden>
+  <div class="methods">
+    <nav aria-label="Methods sections">
+      <a href="#m-data">Data</a><a href="#m-design">Evaluation design</a><a href="#m-models">Models</a><a href="#m-readme">The README's 87%</a><a href="#m-limits">Limits</a>
+    </nav>
+    <article>
+      <h2 id="m-data">Data</h2>
+      <p id="m-data-p"></p>
+      <h2 id="m-design">Evaluation design</h2>
+      <p id="m-design-p"></p>
+      <p>WAPE is total absolute error divided by total units sold. It stays defined on days with zero sales, where percentage errors break, and a WAPE above 1.0 means the forecast missed by more units than were sold. Bias is total forecast minus total sold, as a share of total sold.</p>
+      <h2 id="m-models">Models</h2>
+      <ul>
+        <li><strong>Seasonal naive</strong>: each day gets the most recent same-weekday value.</li>
+        <li><strong>Moving average</strong>: each day gets the mean of the last 28 trading days.</li>
+        <li><strong>Prophet</strong>: one model per SKU per forecast date, with the repo's settings (multiplicative seasonality, weekly and yearly terms).</li>
+        <li><strong>XGBoost</strong>: one model across all SKUs, forecasting each of the 14 days directly from what was known at the forecast date (recent means, same-weekday mean, volatility, day of week, month, days ahead), trained only on earlier dates. It minimises absolute error, so it aims at the typical day, the median, and spiky SKUs pull its totals low.</li>
+      </ul>
+      <h2 id="m-readme">The README's 87%</h2>
+      <p>The repo reports XGBoost at MAE 88.6 against 701.8 for the naive baseline. The training code scores the naive model on the summed demand of the top ten SKUs and XGBoost on the single top SKU, so the two numbers describe different series. XGBoost there also forecasts one day at a time using the previous day's actual sales, while the naive model forecasts two weeks ahead. Scored like for like, the gap is the one shown on the dashboard.</p>
+      <h2 id="m-limits">Limits</h2>
+      <ul>
+        <li>Twenty SKUs carry about a tenth of all units sold. The long tail of slow sellers is not evaluated.</li>
+        <li>Wholesale buyers place occasional very large orders, so a single day can dominate a SKU's error. No model here can see those orders coming.</li>
+        <li>Two years of history gives Prophet's yearly seasonality only one full repeat to learn from.</li>
+      </ul>
+      <p style="margin-top:28px"><a href="build_data.py">build_data.py</a> reruns the whole evaluation from the raw spreadsheet.</p>
+    </article>
+  </div>
+</div>
+
+<footer class="foot">
+  <span>Built by <a href="https://suryalionael.com">Lionael Surya</a></span>
+  <span>Data: <a href="https://archive.ics.uci.edu/dataset/502/online+retail+ii">UCI Online Retail II</a> (CC BY 4.0)</span>
+  <span id="gen"></span>
+  <span class="sp"><a href="https://github.com/suryalionael/Retail-Demand-Forecasting">github.com/suryalionael/Retail-Demand-Forecasting</a></span>
+</footer>
+
+<script src="panel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
