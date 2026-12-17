@@ -7,19 +7,28 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker)](Dockerfile)
 
-Production-ready SKU-level demand forecasting system that improves inventory planning by outperforming naive seasonal forecasting baselines. Uses UCI Online Retail II dataset with walk-forward validation across Prophet, XGBoost, and Naive Seasonal models.
+SKU-level demand forecasting on the UCI Online Retail II dataset, with walk-forward validation across a seasonal naive baseline, a moving average, Prophet and XGBoost.
+
+**[Live dashboard →](https://retail-forecasting-lionael.vercel.app)**
 
 ---
 
-## Results (Top SKU — walk-forward validation)
+## Results (top 20 SKUs, like-for-like walk-forward test)
 
-| Model | MAE | RMSE | MAPE | SMAPE | WAPE | Bias | Accuracy |
-|-------|-----|------|------|-------|------|------|----------|
-| Naive Seasonal | 701.79 | — | — | — | — | — | — |
-| Prophet | 181.14 | — | — | — | — | — | — |
-| **XGBoost** | **88.62** | — | — | — | — | — | — |
+Every model forecasts the same 20 top-selling SKUs, from the same 12 forecast dates (every 14 trading days, 2011-05-25 to 2011-11-23), for the same 14 trading days ahead, using only data known on each date. 3,360 SKU-days are scored.
 
-> XGBoost achieves ~87% error reduction over the naive baseline on top-selling SKUs.
+| Model | WAPE | Units off per day (MAE) | Total forecast vs. actual |
+|-------|------|------|------|
+| Seasonal naive (same weekday last week) | 1.14 | 102.7 | 96% |
+| 28-day moving average | 0.98 | 87.7 | 101% |
+| Prophet (repo config) | 1.05 | 94.5 | 112% |
+| **XGBoost** (global, direct multi-horizon) | **0.80** | **71.9** | **61%** |
+
+- **XGBoost cuts error by 30% against the seasonal naive baseline** (WAPE 1.14 → 0.80) and by 18% against the stronger 28-day average. It is the best model on 18 of the 20 SKUs.
+- **That accuracy is bought with under-forecasting.** XGBoost is trained to minimise absolute error, so it predicts a typical day and skips the wholesale spikes that make up much of the volume: its forecasts total 61% of what customers actually ordered. A planner using it as-is would run short. The baselines land within 4% of the right total.
+- **Prophet with the repo's settings loses to a plain 28-day average.**
+
+> **Correction:** an earlier version of this README reported an 87% error reduction. That figure compared the naive baseline on the top-10 SKUs combined against XGBoost on a single SKU, one step ahead. Measured on the same SKUs, dates and horizon, the reduction is 30%. The full method and per-SKU scores are on the dashboard's Methods tab, and `web/build_data.py` reproduces them.
 
 ---
 
@@ -32,7 +41,7 @@ Retail inventory planners currently estimate demand using:
 
 This causes overstocking, understocking, lost sales, and high markdown costs.
 
-This system builds forecasting models that consistently outperform the naive seasonal approach using rigorous walk-forward validation.
+This project tests whether ML forecasting beats the simple rules planners already use, under rigorous walk-forward validation, and what it costs in bias when it does.
 
 ---
 
@@ -160,6 +169,7 @@ retail-demand-forecasting/
 │   └── utils/
 │       ├── config.py             # YAML config loader
 │       └── logger.py             # Logging setup
+├── web/                          # Live dashboard (static) + build_data.py
 ├── tests/
 │   ├── test_cleaning.py
 │   ├── test_validation.py
@@ -305,7 +315,8 @@ GitHub Actions automatically runs on push/PR:
 - [x] 37 unit tests
 - [x] Docker support
 - [ ] CLI (`python -m src.predict --sku 85123A --days 30`)
-- [ ] Streamlit dashboard
+- [x] Live web dashboard (`web/`, deployed on Vercel)
+- [ ] Bias-corrected or quantile XGBoost so total demand is not under-forecast
 - [ ] Best-model-per-SKU selection
 - [ ] SHAP explanations & confidence intervals
 - [ ] 50+ tests
